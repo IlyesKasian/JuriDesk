@@ -222,6 +222,30 @@ WHERE c.id_utilizator = 4
   AND d.stare = 'activ'
 ORDER BY d.data_deschidere DESC;
 
+-- Interogarea 20: Extragerea setului de date pentru modelul de Inteligenta Artificiala (Regresie Liniara)
+-- Extrage factorii determinanti (suma facturii, tip client, vechime relatie, termene) si variabila dependenta (durata de achitare in zile si indicatorul platii la timp)
+SELECT 
+    f.id_factura,
+    f.numar_factura,
+    c.nume_denumire AS client,
+    c.tip_client,
+    CASE WHEN c.tip_client = 'PJ' THEN 1 ELSE 0 END AS tip_client_pj,
+    f.suma_totala,
+    DATEDIFF(f.data_emitere, c.data_inregistrare) AS vechime_client_zile,
+    (SELECT COUNT(*) FROM TERMEN t WHERE t.id_dosar = d.id_dosar) AS numar_termene_dosar,
+    (SELECT COUNT(*) FROM DOSAR d2 WHERE d2.id_client = c.id_client) AS total_dosare_client,
+    DATEDIFF(MIN(p.data_plata), f.data_emitere) AS zile_pana_la_plata,
+    CASE 
+        WHEN DATEDIFF(MIN(p.data_plata), f.data_emitere) <= 30 THEN 1 
+        ELSE 0 
+    END AS platit_la_timp
+FROM FACTURA f
+JOIN DOSAR d ON f.id_dosar = d.id_dosar
+JOIN CLIENT c ON d.id_client = c.id_client
+JOIN PLATA p ON f.id_factura = p.id_factura
+GROUP BY f.id_factura, f.numar_factura, c.nume_denumire, c.tip_client, f.suma_totala, f.data_emitere, c.data_inregistrare, d.id_dosar
+ORDER BY f.data_emitere ASC;
+
 CREATE OR REPLACE VIEW v_dashboard_dosare_active AS
 SELECT 
     d.id_dosar,

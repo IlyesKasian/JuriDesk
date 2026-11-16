@@ -1,7 +1,6 @@
 CREATE DATABASE IF NOT EXISTS juridesk_db;
 USE juridesk_db;
 
-DROP VIEW IF EXISTS v_dashboard_dosare_active;
 DROP TABLE IF EXISTS PLATA, FACTURA, DOCUMENT, INTALNIRE_AVOCAT, INTALNIRE, TERMEN_AVOCAT, TERMEN, DOSAR_AVOCAT, DOSAR, INSTANTA, CONTACT_CLIENT, CLIENT, AVOCAT, UTILIZATOR;
 
 CREATE TABLE UTILIZATOR (
@@ -143,17 +142,3 @@ CREATE TABLE PLATA (
     FOREIGN KEY (id_factura) REFERENCES FACTURA(id_factura) ON DELETE CASCADE,
     FOREIGN KEY (id_utilizator) REFERENCES UTILIZATOR(id_utilizator)
 );
-
-CREATE OR REPLACE VIEW v_dashboard_dosare_active AS
-SELECT 
-    d.id_dosar,
-    d.numar_dosar,
-    c.nume_denumire AS client,
-    i.denumire AS instanta,
-    d.faza_procedurala,
-    (SELECT COUNT(*) FROM TERMEN t WHERE t.id_dosar = d.id_dosar) AS total_termene,
-    (SELECT MIN(t.data_termen) FROM TERMEN t WHERE t.id_dosar = d.id_dosar AND t.data_termen >= NOW()) AS urmatorul_termen
-FROM DOSAR d
-JOIN CLIENT c ON d.id_client = c.id_client
-JOIN INSTANTA i ON d.id_instanta = i.id_instanta
-WHERE d.stare = 'activ';
