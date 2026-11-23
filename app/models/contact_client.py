@@ -27,14 +27,22 @@ class ContactClient:
     # adauga un contact nou
     @staticmethod
     def adauga(id_client, tip_contact, valoare, principal=False):
+        if principal:
+            execute_update("UPDATE CONTACT_CLIENT SET principal = FALSE WHERE id_client = %s", (id_client,))
         sql = """
             INSERT INTO CONTACT_CLIENT (id_client, tip_contact, valoare, principal)
             VALUES (%s, %s, %s, %s)
         """
-        id_nou = execute_update(sql, (id_client, tip_contact, valoare, principal))
+        id_nou = execute_update(sql, (id_client, tip_contact, valoare, bool(principal)))
         sql_get = "SELECT * FROM CONTACT_CLIENT WHERE id_contact = %s"
         randuri = execute_query(sql_get, (id_nou,))
         return ContactClient(**randuri[0]) if randuri else None
+
+    # sterge un contact
+    @staticmethod
+    def sterge(id_contact):
+        sql = "DELETE FROM CONTACT_CLIENT WHERE id_contact = %s"
+        return execute_update(sql, (id_contact,))
 
     def __repr__(self):
         return f"<ContactClient {self.tip_contact}: {self.valoare}>"

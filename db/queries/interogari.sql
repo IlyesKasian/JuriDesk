@@ -246,16 +246,3 @@ JOIN PLATA p ON f.id_factura = p.id_factura
 GROUP BY f.id_factura, f.numar_factura, c.nume_denumire, c.tip_client, f.suma_totala, f.data_emitere, c.data_inregistrare, d.id_dosar
 ORDER BY f.data_emitere ASC;
 
-CREATE OR REPLACE VIEW v_dashboard_dosare_active AS
-SELECT 
-    d.id_dosar,
-    d.numar_dosar,
-    c.nume_denumire AS client,
-    i.denumire AS instanta,
-    d.faza_procedurala,
-    (SELECT COUNT(*) FROM TERMEN t WHERE t.id_dosar = d.id_dosar) AS total_termene,
-    (SELECT MIN(t.data_termen) FROM TERMEN t WHERE t.id_dosar = d.id_dosar AND t.data_termen >= NOW()) AS urmatorul_termen
-FROM DOSAR d
-JOIN CLIENT c ON d.id_client = c.id_client
-JOIN INSTANTA i ON d.id_instanta = i.id_instanta
-WHERE d.stare = 'activ';

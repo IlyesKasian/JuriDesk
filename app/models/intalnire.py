@@ -45,5 +45,23 @@ class Intalnire:
         id_nou = execute_update(sql, (id_dosar, data_intalnire, locatie, subiect))
         return Intalnire.get_by_id(id_nou)
 
+    # ia detalii despre intalniri cu date despre dosar, client si avocati
+    @staticmethod
+    def get_detalii_viitoare():
+        sql = """
+            SELECT i.id_intalnire, i.id_dosar, i.data_intalnire, i.locatie, i.subiect,
+                   d.numar_dosar, c.nume_denumire AS client,
+                   GROUP_CONCAT(CONCAT(u.nume, ' ', u.prenume) SEPARATOR ', ') AS avocat_nume
+            FROM INTALNIRE i
+            LEFT JOIN DOSAR d ON i.id_dosar = d.id_dosar
+            LEFT JOIN CLIENT c ON d.id_client = c.id_client
+            LEFT JOIN INTALNIRE_AVOCAT ia ON i.id_intalnire = ia.id_intalnire
+            LEFT JOIN AVOCAT a ON ia.id_avocat = a.id_avocat
+            LEFT JOIN UTILIZATOR u ON a.id_utilizator = u.id_utilizator
+            GROUP BY i.id_intalnire, i.id_dosar, i.data_intalnire, i.locatie, i.subiect, d.numar_dosar, c.nume_denumire
+            ORDER BY i.data_intalnire ASC
+        """
+        return execute_query(sql)
+
     def __repr__(self):
         return f"<Intalnire #{self.id_intalnire}: {self.subiect} la {self.data_intalnire}>"

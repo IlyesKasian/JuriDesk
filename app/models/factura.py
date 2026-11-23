@@ -32,6 +32,25 @@ class Factura:
         randuri = execute_query(sql)
         return [Factura(**r) for r in randuri]
 
+    # ia facturile cu informatii complete despre dosar, client si sold restant
+    @staticmethod
+    def get_detalii_facturi(doar_neachitate=False):
+        sql = """
+            SELECT f.id_factura, f.id_dosar, f.numar_factura, f.data_emitere, f.suma_totala, f.stare,
+                   d.numar_dosar, c.nume_denumire AS client,
+                   COALESCE(SUM(p.suma_platita), 0) AS total_platit,
+                   (f.suma_totala - COALESCE(SUM(p.suma_platita), 0)) AS rest_plata
+            FROM FACTURA f
+            JOIN DOSAR d ON f.id_dosar = d.id_dosar
+            JOIN CLIENT c ON d.id_client = c.id_client
+            LEFT JOIN PLATA p ON f.id_factura = p.id_factura
+        """
+        if doar_neachitate:
+            sql += " GROUP BY f.id_factura, f.id_dosar, f.numar_factura, f.data_emitere, f.suma_totala, f.stare, d.numar_dosar, c.nume_denumire HAVING f.stare IN ('neachitata', 'platita_partial') ORDER BY f.data_emitere DESC"
+        else:
+            sql += " GROUP BY f.id_factura, f.id_dosar, f.numar_factura, f.data_emitere, f.suma_totala, f.stare, d.numar_dosar, c.nume_denumire ORDER BY f.data_emitere DESC"
+        return execute_query(sql)
+
     # ia facturile emise pe un dosar
     @staticmethod
     def get_by_dosar(dosar_id):

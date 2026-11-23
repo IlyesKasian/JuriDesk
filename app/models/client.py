@@ -69,5 +69,76 @@ class Client:
         execute_update(sql, (nume_denumire, adresa, client_id))
         return Client.get_by_id(client_id)
 
+    # ia toti clientii impreuna cu sumar dosare si sold restant
+    @staticmethod
+    def get_clienti_cu_sumar(cautare=None):
+        sql = """
+            SELECT 
+                c.id_client, c.tip_client, c.nume_denumire, c.cnp_cui, c.adresa, c.data_inregistrare,
+                COUNT(DISTINCT d.id_dosar) AS nr_dosare,
+                COALESCE(SUM(f.suma_totala) - COALESCE(SUM(pl.total_platit), 0), 0) AS sold_restant
+            FROM CLIENT c
+            LEFT JOIN DOSAR d ON c.id_client = d.id_client
+            LEFT JOIN FACTURA f ON d.id_dosar = f.id_dosar AND f.stare IN ('neachitata', 'platita_partial')
+            LEFT JOIN (
+                SELECT id_factura, SUM(suma_platita) AS total_platit 
+                FROM PLATA 
+                GROUP BY id_factura
+            ) pl ON f.id_factura = pl.id_factura
+        """
+        params = []
+        if cautare:
+            sql += " WHERE c.nume_denumire LIKE %s OR c.cnp_cui LIKE %s"
+            termen = f"%{cautare}%"
+            params.extend([termen, termen])
+        sql += " GROUP BY c.id_client, c.tip_client, c.nume_denumire, c.cnp_cui, c.adresa, c.data_inregistrare ORDER BY c.nume_denumire ASC"
+        return execute_query(sql, tuple(params))
+
+    # calculeaza situatia financiara a unui client
+    @staticmethod
+    def get_situatie_financiara(client_id):
+        sql = """
+            SELECT 
+                c.id_client,
+                c.nume_denumire,
+                c.cnp_cui,
+                COUNT(f.id_factura) AS total_facturi,
+                COALESCE(SUM(f.suma_totala), 0) AS total_facturat,
+                COALESCE(SUM(pl.total_platit), 0) AS total_incasat,
+                (COALESCE(SUM(f.suma_totala), 0) - COALESCE(SUM(pl.total_platit), 0)) AS rest_de_plata
+            FROM CLIENT c
+            LEFT JOIN DOSAR d ON c.id_client = d.id_client
+            LEFT JOIN FACTURA f ON d.id_dosar = f.id_dosar
+            LEFT JOIN (
+                SELECT id_factura, SUM(suma_platita) AS total_platit 
+                FROM PLATA 
+                GROUP BY id_factura
+            ) pl ON f.id_factura = pl.id_factura
+            WHERE c.id_client = %s
+            GROUP BY c.id_client, c.nume_denumire, c.cnp_cui
+        """
+        randuri = execute_query(sql, (client_id,))
+        return randuri[0] if randuri else None
+
+    # asociaza un cont de utilizator la un client
+    @staticmethod
+    def asociaza_utilizator(client_id, user_id):
+        sql = "UPDATE CLIENT SET id_utilizator = %s WHERE id_client = %s"
+        execute_update(sql, (user_id, client_id))
+        return Client.get_by_id(client_id)
+
+    # ia clientii care nu au cont de utilizator asociat
+    @staticmethod
+    def get_fara_cont():
+        sql = "SELECT * FROM CLIENT WHERE id_utilizator IS NULL ORDER BY nume_denumire ASC"
+        randuri = execute_query(sql)
+        return [Client(**r) for r in randuri]
+
+    # sterge un client
+    @staticmethod
+    def sterge(client_id):
+        sql = "DELETE FROM CLIENT WHERE id_client = %s"
+        return execute_update(sql, (client_id,))
+
     def __repr__(self):
         return f"<Client {self.nume_denumire} ({self.tip_client})>"

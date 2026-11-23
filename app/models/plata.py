@@ -1,4 +1,4 @@
-from app.core.database import execute_query, execute_update
+from app.core.database import execute_query, execute_update, get_transaction
 
 
 # clasa pentru plati
@@ -41,16 +41,13 @@ class Plata:
         """
         return execute_query(sql)
 
-    # inregistreaza plata noua si face update automat la starea facturii
+    # inregistreaza plata noua si face update automat la starea facturii intr-o singura tranzactie atomica
     @staticmethod
     def inregistreaza(id_factura, id_utilizator, suma_platita, metoda_plata="transfer bancar"):
         sql_plata = """
             INSERT INTO PLATA (id_factura, id_utilizator, data_plata, suma_platita, metoda_plata)
             VALUES (%s, %s, NOW(), %s, %s)
         """
-        new_id = execute_update(sql_plata, (id_factura, id_utilizator, suma_platita, metoda_plata))
-
-        # calculam si actualizam starea facturii (achitata sau platita_partial)
         sql_update_factura = """
             UPDATE FACTURA f
             SET stare = CASE 
@@ -59,7 +56,11 @@ class Plata:
             END
             WHERE f.id_factura = %s
         """
-        execute_update(sql_update_factura, (id_factura,))
+        with get_transaction() as cursor:
+            cursor.execute(sql_plata, (id_factura, id_utilizator, suma_platita, metoda_plata))
+            new_id = cursor.lastrowid
+            cursor.execute(sql_update_factura, (id_factura,))
+
         return Plata.get_by_id(new_id)
 
     def __repr__(self):

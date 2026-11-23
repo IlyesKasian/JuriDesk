@@ -1,5 +1,6 @@
 import pymysql
 import pymysql.cursors
+from contextlib import contextmanager
 from app.core.config import DB_HOST, DB_USER, DB_PASSWORD, DB_NAME, DB_PORT
 
 
@@ -37,3 +38,19 @@ def execute_update(sql, params=None):
     finally:
         conn.close()
 
+
+# context manager pentru tranzactii atomice
+@contextmanager
+def get_transaction():
+    # facem operatiile intr-o singura tranzactie: commit daca e ok, rollback daca apare vreo eroare
+    # si la final inchidem frumos conexiunea
+    conn = get_connection()
+    try:
+        with conn.cursor() as cursor:
+            yield cursor
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()

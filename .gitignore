@@ -13,3 +13,10 @@ __pycache__/
 # Draw.io backup files
 .$*.drawio.bkp
 *.bkp
+
+# Variabile de mediu locale
+.env
+.env.local
+
+# Raport tehnic local
+rezumat_tehnic_juridesk.txt

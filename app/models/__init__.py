@@ -1,5 +1,5 @@
-# exportul centralizat al tuturor celor 14 modele
-from app.models.utilizator import Utilizator
+# exportul centralizat al tuturor celor 16 modele JuriDesk
+from app.models.utilizator import Utilizator, hash_parola, verifica_parola
 from app.models.avocat import Avocat
 from app.models.client import Client
 from app.models.contact_client import ContactClient
@@ -13,3 +13,5 @@ from app.models.intalnire_avocat import IntalnireAvocat
 from app.models.document import Document
 from app.models.factura import Factura
 from app.models.plata import Plata
+from app.models.metrici_model import MetriciModel
+from app.models.predictie_plata import PredictiePlata

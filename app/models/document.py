@@ -42,5 +42,19 @@ class Document:
         sql = "DELETE FROM DOCUMENT WHERE id_document = %s"
         return execute_update(sql, (document_id,))
 
+    # ia toate documentele unui client (prin dosarele sale)
+    @staticmethod
+    def get_documente_client(id_client):
+        sql = """
+            SELECT doc.id_document, doc.id_dosar, doc.denumire, doc.tip_document, doc.cale_fisier, doc.data_incarcare,
+                   d.numar_dosar, u.nume, u.prenume
+            FROM DOCUMENT doc
+            JOIN DOSAR d ON doc.id_dosar = d.id_dosar
+            LEFT JOIN UTILIZATOR u ON doc.id_utilizator = u.id_utilizator
+            WHERE d.id_client = %s
+            ORDER BY doc.data_incarcare DESC
+        """
+        return execute_query(sql, (id_client,))
+
     def __repr__(self):
         return f"<Document {self.denumire} ({self.tip_document})>"
